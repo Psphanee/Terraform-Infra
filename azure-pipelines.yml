@@ -1,0 +1,50 @@
+trigger:
+  - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  terraformVersion: '1.9.5'
+  serviceConnection: 'terraform-spn'  # Replace with your Azure DevOps service connection name
+
+stages:
+  - stage: Deploy_Storage
+    displayName: "Deploy Azure Storage Account"
+    jobs:
+      - job: terraform
+        displayName: "Run Terraform"
+        steps:
+          - checkout: self
+
+          # Install Terraform
+          - task: TerraformInstaller@1
+            inputs:
+              terraformVersion: $(terraformVersion)
+
+          # Terraform Init
+          - task: TerraformTaskV4@4
+            displayName: 'Terraform Init'
+            inputs:
+              provider: 'azurerm'
+              command: 'init'
+              environmentServiceNameAzureRM: $(serviceConnection)
+
+          # Terraform Plan
+          - task: TerraformTaskV4@4
+            displayName: 'Terraform Plan'
+            inputs:
+              provider: 'azurerm'
+              command: 'plan'
+              environmentServiceNameAzureRM: $(serviceConnection)
+              workingDirectory: '$(System.DefaultWorkingDirectory)'
+
+          # Terraform Apply
+          - task: TerraformTaskV4@4
+            displayName: 'Terraform Apply'
+            inputs:
+              provider: 'azurerm'
+              command: 'apply'
+              environmentServiceNameAzureRM: $(serviceConnection)
+              workingDirectory: '$(System.DefaultWorkingDirectory)'
+              args: '-auto-approve'
